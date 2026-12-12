@@ -128,7 +128,7 @@ func TestChallengeIsSingleUse(t *testing.T) {
 }
 
 func TestFailsClosedWithoutVerifier(t *testing.T) {
-	ts, _, _ := setup(t, attest.Registry{"apns": attest.Apple{}}, api.Limits{})
+	ts, _, _ := setup(t, attest.Registry{"fcm": attest.Google{}}, api.Limits{})
 	_, c := do(t, "POST", ts.URL+"/v1/challenge", "", nil)
 	code, _ := do(t, "POST", ts.URL+"/v1/register", "", map[string]any{
 		"platform": "apns", "token": "t", "app_id": "a", "challenge": c["challenge"]})

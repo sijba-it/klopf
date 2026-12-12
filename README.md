@@ -12,8 +12,10 @@ the real device token, can only reach the devices whose endpoint it was given, a
 - **Rotate keys / change algorithm** without downtime: add the new key first, run `klopf reencrypt`,
   then drop the old one. Files are bound to their path, plaintext files are refused.
 - **Attestation built in** — App Attest (iOS) and Play Integrity (Android), fail-closed.
-  *Status: the verifier interfaces and the fail-closed wiring are done; the Apple and Google
-  verifiers are still TODO, so registration returns `501` unless `ATTEST_MODE=dev`.*
+  *Status: **App Attest is implemented** (chain to Apple's root, nonce, key id, app id hash,
+  counter, environment) and unit-tested against a synthetic CA — not yet against a real device.
+  Play Integrity is still TODO; without a verifier for a platform, registration returns `501`
+  (unless `ATTEST_MODE=dev`).*
 - **Providers:** APNs (token auth, HTTP/2) works; FCM is TODO. A mock provider logs only.
 - Free-form JSON everywhere it can be (`meta` on endpoints, `data` on notifications).
 - Stateless apart from the data directory; one container, no other services.
@@ -50,6 +52,7 @@ docker run -p 8080:8080 -v klopf-data:/data \
 | `PUBLIC_URL` | base of the URLs handed to devices |
 | `ALLOWED_APP_IDS` | comma list; empty = any (the platform keys still decide who can be reached) |
 | `APNS_KEY_P8` / `APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID` | APNs token auth |
+| `APPLE_TEAM_ID` | needed for iOS attestation (app id = `TEAMID.bundleid`) |
 | `ATTEST_MODE` | `enforce` (default) or `dev` (**accepts anyone — local development only**) |
 | `PROVIDER_MODE` | `real` (default) or `mock` |
 | `LIMIT_REGISTER_PER_HOUR` / `LIMIT_PUSH_PER_MINUTE` | per IP / per endpoint, default 20 / 30 |
@@ -57,6 +60,18 @@ docker run -p 8080:8080 -v klopf-data:/data \
 
 Run it behind a TLS-terminating ingress (client IP is taken from `X-Forwarded-For`) and as a
 single replica (challenges and rate limits are in memory).
+
+## iOS App Attest: what the app sends
+
+1. `POST /v1/challenge` → `challenge`.
+2. `DCAppAttestService.attestKey(keyId, clientDataHash: SHA256(challenge + "." + deviceToken))` —
+   the device token is part of the client data, so an attestation cannot be reused for another token.
+3. `POST /v1/register` with `{"platform":"apns","token":…,"app_id":"<bundle id>","env":"production"|"sandbox",
+   "challenge":…,"attest":{"key_id":"<base64 keyId>","attestation":"<base64 attestation object>"}}`.
+   Use `env: "sandbox"` for development builds (Apple's `appattestdevelop` environment).
+
+The receipt is not evaluated. The attested public key is stored with the endpoint for future
+assertion checks.
 
 ## Rotating the encryption key or algorithm
 

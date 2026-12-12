@@ -195,7 +195,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	facts, err := s.attest.Verify(r.Context(), attest.Request{
-		Platform: req.Platform, AppID: req.AppID, Token: req.Token,
+		Platform: req.Platform, AppID: req.AppID, Token: req.Token, Env: req.Env,
 		Challenge: []byte(req.Challenge), Evidence: req.Attest,
 	})
 	if err != nil {

@@ -125,7 +125,13 @@ func serve(st *store.Store, ring *crypt.Keyring) {
 	}
 
 	// attestation: fail closed unless dev mode is explicit
-	var ver attest.Verifier = attest.Registry{"apns": attest.Apple{}, "fcm": attest.Google{}}
+	reg := attest.Registry{"fcm": attest.Google{}}
+	if team := env("APPLE_TEAM_ID", ""); team != "" {
+		reg["apns"] = attest.Apple{TeamID: team}
+	} else {
+		log.Print("note: no APPLE_TEAM_ID - iOS registrations are refused (501) until it is set")
+	}
+	var ver attest.Verifier = reg
 	if env("ATTEST_MODE", "enforce") == "dev" {
 		ver = attest.Dev{}
 		log.Print("WARNING: ATTEST_MODE=dev - any client can register. Never use in production.")

@@ -16,7 +16,8 @@ type Request struct {
 	Platform  string          `json:"platform"`
 	AppID     string          `json:"app_id"`
 	Token     string          `json:"token"`
-	Challenge []byte          `json:"-"` // server-issued, single use
+	Env       string          `json:"env"` // "sandbox" | "production"
+	Challenge []byte          `json:"-"`   // server-issued, single use
 	Evidence  json.RawMessage `json:"attest"`
 }
 
@@ -42,13 +43,6 @@ type Dev struct{}
 func (Dev) Verify(context.Context, Request) (map[string]any, error) {
 	return map[string]any{"mode": "dev", "verified": false}, nil
 }
-
-// Apple is the App Attest verifier. TODO: CBOR attestation object, x5c chain to Apple's App
-// Attestation root, nonce = SHA256(authData || SHA256(challenge)), credCert key id check,
-// rpIdHash = SHA256(appID), counter = 0, aaguid, then store the public key + counter.
-type Apple struct{}
-
-func (Apple) Verify(context.Context, Request) (map[string]any, error) { return nil, ErrNotImplemented }
 
 // Google is the Play Integrity verifier. TODO: decodeIntegrityToken via the Play Integrity API,
 // check package name, nonce (challenge), app/device verdicts.
