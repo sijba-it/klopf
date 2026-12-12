@@ -1,0 +1,5 @@
+/klopf
+*.p8
+*.pem
+.env
+/data/
