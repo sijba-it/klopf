@@ -3,3 +3,4 @@
 *.pem
 .env
 /data/
+!internal/attest/apple_app_attestation_root.pem
