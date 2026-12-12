@@ -53,12 +53,13 @@ docker run -p 8080:8080 -v klopf-data:/data \
 | `ALLOWED_APP_IDS` | comma list; empty = any (the platform keys still decide who can be reached) |
 | `APNS_KEY_P8` / `APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID` | APNs token auth |
 | `APPLE_TEAM_ID` | needed for iOS attestation (app id = `TEAMID.bundleid`) |
+| `CLIENT_IP_HEADER` | header a trusted proxy sets to the client address (e.g. `CF-Connecting-IP`); empty = connection address |
 | `ATTEST_MODE` | `enforce` (default) or `dev` (**accepts anyone — local development only**) |
 | `PROVIDER_MODE` | `real` (default) or `mock` |
 | `LIMIT_REGISTER_PER_HOUR` / `LIMIT_PUSH_PER_MINUTE` | per IP / per endpoint, default 20 / 30 |
 | `REENCRYPT_ON_START` | `1` to run the re-encryption on startup |
 
-Run it behind a TLS-terminating ingress (client IP is taken from `X-Forwarded-For`) and as a
+Run it behind a TLS-terminating ingress (set `CLIENT_IP_HEADER` to the header your proxy controls, else rate limits see the proxy) and as a
 single replica (challenges and rate limits are in memory).
 
 ## iOS App Attest: what the app sends

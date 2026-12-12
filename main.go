@@ -144,8 +144,9 @@ func serve(st *store.Store, ring *crypt.Keyring) {
 		}
 	}
 	s := api.New(api.Config{
-		PublicURL:     env("PUBLIC_URL", "http://localhost:8080"),
-		AllowedAppIDs: apps,
+		PublicURL:      env("PUBLIC_URL", "http://localhost:8080"),
+		ClientIPHeader: env("CLIENT_IP_HEADER", ""),
+		AllowedAppIDs:  apps,
 		Limits: api.Limits{
 			RegisterPerHour: envInt("LIMIT_REGISTER_PER_HOUR", api.DefaultLimits.RegisterPerHour),
 			PushPerMinute:   envInt("LIMIT_PUSH_PER_MINUTE", api.DefaultLimits.PushPerMinute),

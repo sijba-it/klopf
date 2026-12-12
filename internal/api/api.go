@@ -46,9 +46,13 @@ type Endpoint struct {
 }
 
 type Config struct {
-	PublicURL     string   // https://push.sijba.eu, used in the URL handed to devices
-	AllowedAppIDs []string // empty = any app id (then the platform keys decide who can be pushed)
-	Limits        Limits
+	PublicURL string // https://push.sijba.eu, used in the URL handed to devices
+	// ClientIPHeader names the header a trusted proxy sets to the real client address
+	// (e.g. CF-Connecting-IP behind Cloudflare). Empty: use the connection's address.
+	// Never point this at a header the client can set itself.
+	ClientIPHeader string
+	AllowedAppIDs  []string // empty = any app id (then the platform keys decide who can be pushed)
+	Limits         Limits
 }
 
 type Server struct {
@@ -99,10 +103,11 @@ func readJSON(w http.ResponseWriter, r *http.Request, max int64, v any) bool {
 	return true
 }
 
-func clientIP(r *http.Request) string {
-	// Behind the ingress the real client is in X-Forwarded-For; the relay is meant to run behind one.
-	if xf := r.Header.Get("X-Forwarded-For"); xf != "" {
-		return strings.TrimSpace(strings.Split(xf, ",")[0])
+func (s *Server) clientIP(r *http.Request) string {
+	if h := s.cfg.ClientIPHeader; h != "" {
+		if v := strings.TrimSpace(strings.Split(r.Header.Get(h), ",")[0]); v != "" {
+			return v
+		}
 	}
 	h, _, _ := net.SplitHostPort(r.RemoteAddr)
 	return h
@@ -122,7 +127,7 @@ func idName(id string) string { h := sha256.Sum256([]byte(id)); return hex.Encod
 func hashToken(t string) string { return idName("manage:" + t) }
 
 func (s *Server) challenge(w http.ResponseWriter, r *http.Request) {
-	if !s.rl.allow("ip:"+clientIP(r), s.cfg.Limits.RegisterPerHour, time.Hour) {
+	if !s.rl.allow("ip:"+s.clientIP(r), s.cfg.Limits.RegisterPerHour, time.Hour) {
 		fail(w, http.StatusTooManyRequests, "rate limited")
 		return
 	}
@@ -174,7 +179,7 @@ func (s *Server) appAllowed(id string) bool {
 }
 
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {
-	if !s.rl.allow("ip:"+clientIP(r), s.cfg.Limits.RegisterPerHour, time.Hour) {
+	if !s.rl.allow("ip:"+s.clientIP(r), s.cfg.Limits.RegisterPerHour, time.Hour) {
 		fail(w, http.StatusTooManyRequests, "rate limited")
 		return
 	}
